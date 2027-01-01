@@ -14,7 +14,7 @@ const get=async(u,first=true)=>{if(first)total++;if(free>0)free--;else await new
 const bmp=b=>createImageBitmap(b,{imageOrientation:'flipY',premultiplyAlpha:'premultiply',colorSpaceConversion:'none'});
 const stills=['A','B','N','NB','W','WN'],jobs=stills.map(async k=>{T[k]=await bmp(await get(dir+k+'.webp'))});
 // the opening waits only for the stills, the entrance and one frame of each later scene; the rest follows behind it
-const later=[],soft=[],url=(k,i,at=k==='intro'?dir:reel)=>`${at}${k}_${String(i).padStart(3,'0')}.webp`,load=(k,i)=>get(url(k,i)).then(b=>blobs[k][i]=b);for(const k in NF)blobs[k]=Array(NF[k]).fill(null);
+const later=[],soft=[],url=(k,i,at=reel)=>`${at}${k}_${String(i).padStart(3,'0')}.webp`,load=(k,i)=>get(url(k,i)).then(b=>blobs[k][i]=b);for(const k in NF)blobs[k]=Array(NF[k]).fill(null);
 const last=NF.intro-1;jobs.push(load('dive',0),load('inside',NF.inside-1));for(let i=0;i<=last;i++)if(i%4===0||i===last)jobs.push(load('intro',i));for(let i=0;i<last;i++)if(i%4)soft.push(load('intro',i)); // rough entrance first, then the frames in between
 for(const k of ['dive','inside'])for(let i=0;i<NF[k];i++)if(!(k==='dive'?i===0:i===NF.inside-1))later.push([k,i,url(k,i)]);
 later.sort((a,b)=>(a[0]==='dive'?0:1)-(b[0]==='dive'?0:1)||(a[1]%4>0)-(b[1]%4>0)||a[1]-b[1]); // every fourth frame first
@@ -151,7 +151,7 @@ const hero=$('.hero'),fire=$('.fire'),inn=$('.in'),h2=fire.children;let sp=0,sm=
 const show=(e,o,y=0)=>{e.style.opacity=o.toFixed(3);e.style.visibility=o<.004?'hidden':'visible';if(!still)e.style.transform=y?`translateY(${y.toFixed(1)}px)`:''};
 function tick(ms){requestAnimationFrame(tick);const t=ms/1000,dt=Math.min(.05,t-prev||.016);const raw=t-prev;prev=t;if(!ready)return;
   const goal=clamp(scrollY/Math.max(1,root.offsetHeight-innerHeight));const was=sp;if(still)sp=sm=goal;else{const n=Math.max(1,Math.round(dt*240)),h=1-Math.exp(-dt/n*15);for(let i=0;i<n;i++){sm+=(goal-sm)*h;sp+=(sm-sp)*h}if(Math.abs(goal-sp)+Math.abs(goal-sm)<2e-5)sp=sm=goal}if(sp!==was)sv=sp-was; // two gentle followers in a row: no jerk when a wheel click starts or stops
-  const ti=still?9:t-intro0,io=clamp(ti/2.1),lk=clamp((ti-1.55)/1.3),ui=ss(2.3,3,ti);
+  const ti=still?9:t-intro0,io=clamp(ti/2.1),lk=clamp((ti-1.55)/1.3),ui=ss(.2,.8,ti);
   if(!still&&ti>.4&&raw<.2){lap.push(raw);if(lap.length===60){const m=lap.sort((a,b)=>a-b)[30];lap.length=0;if(m>1/46&&qual>.8){qual=Math.max(.8,qual*.9);res()}}} // slower graphics: draw fewer pixels
   U.t.value=still?0:t%600;U.intro.value=still?1:io;shownNow.clear();const use=(k,f,A,B,m,mv)=>{const [a,b,x]=want(k,f,k==='intro'?1:sv);shownNow.add(a);shownNow.add(b);U[A].value=a.t;U[B].value=b.t;U[m].value=x;if(mv){const p=place(a.i,f),q=place(b.i,f);U.fz.value.set(p[0],p[1],q[0],q[1])}};if(!still&&ti<0)want('intro',0);if(io<1&&!still){U.fz.value.set(1,0,1,0);use('intro',io*(NF.intro-1),'F','G','fm')}
   const b=ss(.04,.27,sp),op=ss(.42,.52,sp),dv=clamp((sp-.52)/.22),ip=clamp((sp-.745)/.17);
@@ -177,9 +177,9 @@ function tick(ms){requestAnimationFrame(tick);const t=ms/1000,dt=Math.min(.05,t-
   draw(comp)}
 // ---------- start
 const num=$('#n'),ld=$('#load');
-const count=()=>new Promise(res=>{const t0=performance.now();let fin=0;const step=now=>{const real=loaded?1:total?done/total:0,lim=still?100:Math.min(100,(now-t0)/19);const g=Math.min(real*100,lim);shown+=(g-shown)*.22;if(g-shown<.4)shown=g;const n=Math.floor(shown+.01);num.textContent=n;ld.setAttribute('aria-valuenow',n);lights.forEach((l,i)=>l.classList.toggle('on',n>=(i+1)*11));if(n>=100&&loaded){
-    if(still)return res();if(!fin)fin=now;const k=clamp((now-fin-260)/420);if(k>0){num.textContent=100+Math.round(9*k);num.parentElement.classList.add('over')}if(k>=1&&now-fin>980)return res()}requestAnimationFrame(step)};requestAnimationFrame(step)});
-let loaded=false;performance.mark('code');Promise.all(jobs).then(()=>(performance.mark('needed'),Promise.race([Promise.allSettled(soft),new Promise(q=>setTimeout(q,Math.max(0,5000-performance.now())))]))).then(async()=>{performance.mark('enough');for(const k of stills)U[k].value=mk(T[k]);for(const k in NF)await makePool(k,k==='inside'?NF.inside-1:0);U.F.value=U.G.value=pool.intro[0].t;U.I.value=U.J.value=pool.inside[0].t;size();letters(0);U.Q.value=fa.texture;R.initTexture(LT);
+const count=()=>new Promise(res=>{const t0=performance.now();let fin=0;const step=now=>{const real=loaded?1:total?done/total:0,lim=still?100:Math.min(100,(now-t0)/4);const g=Math.min(real*100,lim);shown+=(g-shown)*.22;if(g-shown<.4)shown=g;const n=Math.floor(shown+.01);num.textContent=n;ld.setAttribute('aria-valuenow',n);lights.forEach((l,i)=>l.classList.toggle('on',n>=(i+1)*11));if(n>=100&&loaded){
+    if(still)return res();if(!fin)fin=now;const k=clamp((now-fin)/200);if(k>0){num.textContent=100+Math.round(9*k);num.parentElement.classList.add('over')}if(k>=1&&now-fin>200)return res()}requestAnimationFrame(step)};requestAnimationFrame(step)});
+let loaded=false;performance.mark('code');Promise.all(jobs).then(()=>(performance.mark('needed'),0)).then(async()=>{performance.mark('enough');for(const k of stills)U[k].value=mk(T[k]);for(const k in NF)await makePool(k,k==='inside'?NF.inside-1:0);U.F.value=U.G.value=pool.intro[0].t;U.I.value=U.J.value=pool.inside[0].t;size();letters(0);U.Q.value=fa.texture;R.initTexture(LT);
   // draw every scene once behind the loading screen, so nothing is prepared for the first time while it is on show
   for(const [b,o,d,n] of [[0,0,0,0],[.5,0,0,0],[1,.5,0,0],[1,1,.5,0],[1,1,1,1]]){U.burn.value=b;U.open.value=o;U.dive.value=d;U.ins.value=n;draw(comp)}U.burn.value=U.open.value=U.dive.value=U.ins.value=0;draw(comp);loaded=true;performance.mark('ready');for(let i=0;i<6;i++)more()}).catch(e=>{console.error(e);plain()});
 count().then(()=>{document.body.classList.remove('loading');if('scrollRestoration'in history)history.scrollRestoration='manual';ready=true;intro0=performance.now()/1000+(still?-9:.45);ld.classList.add(still?'off':'go');setTimeout(()=>ld.classList.add('off'),1250)});
